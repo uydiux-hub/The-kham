@@ -1,1 +1,50 @@
+using UnityEngine;
 
+public class PlayerController : MonoBehaviour
+{
+    public float jumpForce = 7f;
+    public LayerMask groundLayer;
+    public Transform groundCheck;
+    public float groundCheckRadius = 0.1f;
+    public int score = 0;
+
+    private Rigidbody2D rb;
+    private bool isGrounded;
+
+    void Start()
+    {
+        rb = GetComponent<Rigidbody2D>();
+    }
+
+    void Update()
+    {
+        // ตรวจว่าชนพื้นไหม
+        isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
+
+        // กระโดด (แตะหน้าจอหรือปุ่ม space)
+        if ((Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space)) && isGrounded)
+        {
+            rb.velocity = new Vector2(rb.velocity.x, jumpForce);
+        }
+
+        // ถ้าต้องการ double-tap สำหรับมือถือก็เพิ่ม logic ได้ที่นี่
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (other.CompareTag("Coin"))
+        {
+            score += 1;
+            Destroy(other.gameObject);
+            GameManager.Instance.UpdateScore(score);
+        }
+        else if (other.CompareTag("Obstacle"))
+        {
+            // ตาย -> จบเกม
+            GameManager.Instance.GameOver();
+            // ปิดการเคลื่อนไหว
+            rb.velocity = Vector2.zero;
+            this.enabled = false;
+        }
+    }
+}
